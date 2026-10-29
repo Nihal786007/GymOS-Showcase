@@ -1,0 +1,91 @@
+# GymOS Manager
+
+### One App. Every Gym.
+
+**Universal offline-first gym management software for independent Indian gyms.**
+
+Created by **Nihal Arfain Ahmed**, an independent developer. GymOS Manager brings memberships, attendance, manually recorded payments, renewals and outstanding fees into a configurable local Windows application.
+
+**Status: development-stage 0.1.8 release candidate.** An unsigned Windows installer exists and has passed documented tests on the developer's laptop. Protected second-laptop installation, current-version Windows restart acceptance and cross-device recovery remain pending. No customer adoption, paid sales, production certification or university endorsement is claimed.
+
+This repository is a portfolio showcase. The commercial application source remains private. It contains documentation and selected fictional-data screenshots, not an installer, database or complete app source.
+
+## The problem
+
+Independent gym owners need to answer everyday questions: who has an active membership, what has actually been paid, which balances remain due, and who attended today? Internet availability and a recurring cloud subscription should not be prerequisites for recording these facts.
+
+GymOS was built around that operational problem. Each owner configures their own gym identity, plans, payment methods, offers and membership policies instead of relying on one hardcoded gym's rules.
+
+## My contribution
+
+I led product definition and iterative, AI-assisted development. My work included defining owner workflows, refining requirements, testing the application and tracking release risks. This portfolio explains the engineering decisions, evidence and trade-offs behind the product. See [the portfolio story](PORTFOLIO-STORY.md).
+
+## Implemented capabilities
+
+- Gym branding, six theme presets and resumable first-owner setup.
+- Member registration, profiles, search, editing, archive and reactivation with retained history.
+- Configurable membership plans, exact-day and calendar-based durations, early renewal and offers.
+- Separate invoices and receipts, integer-paise amounts, partial payments, advance allocation, refunds and audited corrections.
+- Attendance history, duplicate check-in protection and configurable expiry/grace/freeze access rules.
+- Collections, outstanding balances, plan-wise invoicing and collections, renewal/expiry, discount and attendance reports, CSV exports and print views.
+- Consent-based WhatsApp click-to-chat drafts. The owner reviews and sends manually; opening a chat does not mean delivery.
+- Persistent local SQLite, schema migrations, validated full backups and restoration.
+- Windows x64 Electron/NSIS packaging with desktop and Start menu shortcuts and a bundled runtime.
+
+Read the [feature matrix](FEATURES.md) for implementation versus acceptance status. Printed/PDF output, actually disconnected operation and WhatsApp end-to-end acceptance are still pending on the final target environment.
+
+## Architecture and technical decisions
+
+React and TypeScript provide the interface. Electron hosts the desktop window with context isolation, sandboxing and a narrowly scoped IPC bridge. A bundled Node.js/Express service binds to loopback and owns SQLite access through better-sqlite3. No hosted database is required for core work. The owner does not manually start a backend server.
+
+SQLite is kept outside application installation files in writable user data. WAL, FULL synchronous writes, foreign-key checks, transactions and versioned migrations protect committed records. Owner passwords use salted scrypt hashes. These controls are not database encryption: anyone with sufficient access to the Windows files can read an unencrypted database, and full backups are sensitive.
+
+Historical membership terms are stored rather than recalculated from today's plan price. Invoicing and actual collections are different measures. Allocating an advance does not count cash twice, and returning money is different from cancelling an invoice. See [architecture and trade-offs](ARCHITECTURE.md).
+
+## Verification evidence
+
+Evidence for the 0.1.8 candidate and its separately cleaned private publication copy:
+
+| Scope | Recorded result | Boundary |
+|---|---|---|
+| Automated server/shared and Electron/security tests | **133 passed, 0 failed** | Rerun on the cleaned private copy on 29 October 2026; not a security certification |
+| Final packaged-runtime integration | **26 passed** | Rerun using per-run fixture credentials and existing payload resources |
+| Package layout and security configuration | **6 passed** | Existing candidate evidence; complete x64 NSIS payload |
+| Installed lifecycle on developer laptop | **7 staged checks passed** | Earlier candidate evidence; not repeated after harness cleanup |
+| Typecheck and production build | Passed | Rerun on the cleaned private copy; no new installer built for publication |
+| QA credential preflight | **5 checks passed** | Modified PowerShell harnesses reject missing private credentials before side effects |
+| Trusted distribution | **Not passed: unsigned** | Protected clean-Windows acceptance pending |
+
+The developer's laptop already had Smart App Control disabled by the user before those installed tests. This does not demonstrate protected-device trust. No Windows protections were weakened to create this portfolio. [Evidence scope](VERIFICATION.md) · [known limitations](KNOWN-LIMITATIONS.md)
+
+## Screenshots — fictional development data
+
+These are historical captures selected from the 0.1.3 and 0.1.4 development audits, **not fresh 0.1.8 acceptance evidence**. “Nial Builds” is a sample gym's configurable identity, separate from the permanent software identity GymOS Manager. Displayed plan prices, names and offer usage are demonstration data, not customer sales or receipts.
+
+![Owner sign-in with empty password field and sample gym branding](screenshots/owner-sign-in.jpg)
+
+*0.1.3 development capture: owner sign-in with an empty password field.*
+
+![Configurable fictional offers and their eligibility settings](screenshots/fictional-offers.jpg)
+
+*0.1.4 fictional-data capture: owner-managed offers with eligibility, dates, usage and combination rules.*
+
+![Fictional membership quote showing fee, joining fee, discount and payable](screenshots/fictional-membership-quote.jpg)
+
+*0.1.4 fictional-data capture: a quote separates ₹3,000 membership fee, ₹200 joining fee, ₹320 discount and ₹2,880 payable. No payment is recorded in this image.*
+
+## Demonstration access
+
+[Existing browser demonstration](https://mm-builds-gymos.nihalarfainahm248790.chatgpt.site/) — access-controlled, not guaranteed publicly available. The last saved deployment record reports **custom access**; current anonymous access could not be verified. The browser demo stores data locally in that browser and is separate from the Windows SQLite ledger. Do not enter real gym/customer information. Do not interpret its availability as proof that a Windows installer passed acceptance. [Demo instructions](DEMONSTRATION.md)
+
+## Roadmap and commercial status
+
+Next priorities are trusted Windows signing/distribution, protected second-laptop installation, real restart persistence, cross-device recovery and manual receipt/PDF/WhatsApp acceptance. After those gates, review support terms and customer acceptance. Credit notes, invoice write-offs/cancellation and statutory accounting integrations are not implemented. No promised release date is attached to these tasks.
+
+GymOS is intended to become a one-time-sale, independently operated product for gyms in Mysuru and other cities. That is a product goal, not evidence of existing customers. [Product overview](PRODUCT-OVERVIEW.md) · [release history](CHANGELOG.md)
+
+## Contact and rights
+
+**Nihal Arfain Ahmed** · [nihalarfainahmed07@gmail.com](mailto:nihalarfainahmed07@gmail.com)
+
+Copyright © 2026 Nihal Arfain Ahmed. All rights reserved. No open-source license or right to redistribute the private application is granted by this showcase. [Rights notice](NOTICE.md)
