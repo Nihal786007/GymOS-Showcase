@@ -6,7 +6,7 @@
 
 Created by **Nihal Arfain Ahmed**, an independent developer. GymOS Manager brings memberships, attendance, manually recorded payments, renewals and outstanding fees into a configurable local Windows application.
 
-**Status: development-stage 0.1.8 release candidate.** An unsigned Windows installer exists and has passed documented tests on the developer's laptop. Protected second-laptop installation, current-version Windows restart acceptance and cross-device recovery remain pending. No customer adoption, paid sales, production certification or university endorsement is claimed.
+**Status: 0.1.20 unsigned Windows test candidate.** The installer is not distributed in this showcase, and installation on a fresh Windows PC with default protections has not been verified. The 0.1.8 QA evidence below is historical and does not certify 0.1.20. No customer adoption, paid sales, production certification or university endorsement is claimed.
 
 This repository is a portfolio showcase. The commercial application source remains private. It contains documentation and selected fictional-data screenshots, not an installer, database or complete app source.
 
