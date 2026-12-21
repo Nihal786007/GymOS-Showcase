@@ -10,7 +10,17 @@ Created by **Nihal Arfain Ahmed**, an independent developer. GymOS Manager bring
 
 This repository is a portfolio showcase. The commercial application source remains private. It contains documentation and selected fictional-data screenshots, not an installer, database or complete app source.
 
+## Start here
+
+1. [Product story](PORTFOLIO-STORY.md): why a delayed renewal became a software project.
+2. [Screenshots](#screenshots--fictional-development-data): see fictional gym branding, offers and a membership quote.
+3. [Demonstration access](#demonstration-access): try the separate browser demo if you have access, using sample data only. For an evidence-only review, see [verification and limits](VERIFICATION.md).
+
 ## The problem
+
+My friend and I had trained at a local gym for a month. When I came to pay for my renewal, the owner was away; when he was there, I wasn't. It took 15 days to line up. The delay gave me a clear product question: could a gym owner tell what was still due and follow up without waiting for the member to walk in?
+
+GymOS puts collections first. An owner can see what a member owes, record a partial payment without losing track of the balance, and open a prefilled WhatsApp reminder to review and send manually. Membership plans and attendance live alongside that workflow; the core Windows app keeps its records locally.
 
 Independent gym owners need to answer everyday questions: who has an active membership, what has actually been paid, which balances remain due, and who attended today? Internet availability and a recurring cloud subscription should not be prerequisites for recording these facts.
 
