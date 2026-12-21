@@ -1,7 +1,7 @@
 # Rights notice
 
-Copyright © 2026 Nihal Arfain Ahmed. All rights reserved.
+Copyright © 2026 Nihal Arfain Ahmed.
 
-This portfolio contains descriptive documentation and selected historical fictional-data screenshots. No open-source, Creative Commons or commercial redistribution license is granted. The private GymOS Manager application's source and customer licensing remain separate. Public viewing does not grant permission to reproduce or resell the software. Applicable rights and platform terms continue to apply.
+The public GymOS 0.1.20 source snapshot in [source/](source/) is available under the [MIT License](source/LICENSE), with [separate third-party notices](source/NOTICE.md). The original private working repository and its history are not included.
 
-No MIT/Apache/CC license has been selected. A future license decision for documentation or images must be made explicitly; it must not automatically license the commercial application. Third-party product names identify technologies, not sponsorship or endorsement.
+All rights are reserved for the existing portfolio text, screenshots and other showcase assets outside that source snapshot. Third-party names identify technologies and do not imply sponsorship or endorsement.

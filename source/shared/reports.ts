@@ -1,0 +1,5 @@
+import {formatBusinessDate,formatBusinessMoney,type Currency} from './business.ts';
+export type ReportRow=Record<string,string|number|null>;
+export type ReportData={start:string;end:string;today:string;summary:Record<string,number>;collections:ReportRow[];plans:ReportRow[];outstanding:ReportRow[];memberships:ReportRow[];discounts:ReportRow[];attendance:ReportRow[];refunds:ReportRow[]};
+export function reportCell(key:string,value:string|number|null,currency:Currency){if(key.endsWith('_paise'))return formatBusinessMoney(Number(value??0),currency);if(key.endsWith('_date'))return formatBusinessDate(String(value??''));return String(value??'—');}
+export function reportCsv(rows:ReportRow[],currency:Currency){const columns=Object.keys(rows[0]??{});const escape=(v:string)=>'"'+(/^[\s\u0000-\u001f]*[=+@-]/.test(v)?"'":'')+v.replaceAll('"','""')+'"';return '\uFEFF'+[columns.map(c=>c.replaceAll('_paise',` (${currency})`).replaceAll('_',' ')),...rows.map(row=>columns.map(c=>reportCell(c,row[c]!,currency)))].map(row=>row.map(escape).join(',')).join('\r\n');}

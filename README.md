@@ -8,7 +8,9 @@ Created by **Nihal Arfain Ahmed**, an independent developer. GymOS Manager bring
 
 **Status: 0.1.20 unsigned Windows test candidate.** The installer is not distributed in this showcase, and installation on a fresh Windows PC with default protections has not been verified. The 0.1.8 QA evidence below is historical and does not certify 0.1.20. No customer adoption, paid sales, production certification or university endorsement is claimed.
 
-This repository is a portfolio showcase. The commercial application source remains private. It contains documentation and selected fictional-data screenshots, not an installer, database or complete app source.
+This repository includes the portfolio showcase and a cleaned, MIT-licensed GymOS 0.1.20 source snapshot. The original private working repository and its history were not published. No actual customer records or installer are included.
+
+**[Browse the open source](source/) · [MIT license](source/LICENSE).** To download it for free, select **Code → Download ZIP**, extract it, and open `source/`. [Build and test instructions](source/README.md) cover `npm ci`, `npm test`, and `npm run build` on Windows x64 with Node.js 24.18.0.
 
 ## Start here
 
@@ -98,4 +100,4 @@ GymOS is intended to become a one-time-sale, independently operated product for 
 
 **Nihal Arfain Ahmed** · [nihalarfainahmed07@gmail.com](mailto:nihalarfainahmed07@gmail.com)
 
-Copyright © 2026 Nihal Arfain Ahmed. All rights reserved. No open-source license or right to redistribute the private application is granted by this showcase. [Rights notice](NOTICE.md)
+Copyright © 2026 Nihal Arfain Ahmed. The published snapshot in [source/](source/) is MIT-licensed; the existing portfolio text and imagery are not relicensed. [Rights notice](NOTICE.md) · [Source license](source/LICENSE)

@@ -1,0 +1,27 @@
+.cp3-ledger{margin-bottom:20px}.cp3-ledger>.settings-form{padding:20px}.cp3-report{margin:18px 0}.cp3-report th{text-transform:capitalize}.report-row-offscreen{display:none}.member-filters input{padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--text)}.cp3-report td{max-width:340px;overflow-wrap:anywhere}.cp3-reports .stat-card strong{font-size:24px}.cp3-ledger .cp3-report{border-left:0;border-right:0;border-radius:0}.cp3-ledger .settings-form p{line-height:1.6;color:var(--muted)}
+@media print{.no-print,.member-filters,.mobile-nav,.cp3-ledger form{display:none!important}.report-row-offscreen{display:table-row}.cp3-report .table-scroll{overflow:visible}.cp3-report table{min-width:0!important;font-size:9px}.cp3-report td,.cp3-report th{white-space:normal!important;padding:5px}.cp3-report{break-inside:auto}.cp3-report tr{break-inside:avoid}.cp3-report thead{display:table-header-group}.cp3-reports .stat-grid{grid-template-columns:repeat(4,1fr)}}
+@media print{main:has(.cp3-reports)>:not(.cp3-reports){display:none!important}.cp3-reports .cp3-report{break-inside:auto}}
+.document-actions,.document-action-buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.document-actions{flex-direction:column;align-items:flex-start}
+.document-actions p{margin:0}
+.report-heading{flex-wrap:wrap}
+.report-selection{font-size:13px;font-weight:600;margin:8px 0 0}
+.attendance-filters{margin-bottom:14px}
+@media print{
+  body:has(.cp3-reports),body:has(.cp3-reports) .app-shell,body:has(.cp3-reports) .main,
+  body:has(.receipt-sheet),body:has(.receipt-sheet) .app-shell{min-height:0}
+  .cp3-reports .print-brand{padding-bottom:12px;margin-bottom:12px}
+  .cp3-reports .print-brand h1{font-size:19px;font-weight:700;margin:0 0 4px}
+  .cp3-reports .report-heading{margin:0 0 10px}
+  .cp3-reports .report-heading :is(h1,h2){font-size:20px;color:#18231b}
+  .cp3-reports .profile-policy,.cp3-reports .report-heading p,.cp3-report .panel-heading p{color:#333!important}
+  .cp3-reports .stat-card strong{color:#111!important}
+  .cp3-report .panel-heading{break-after:avoid;padding:8px 12px}
+  .cp3-report .mini-empty{padding:8px 12px;break-before:avoid}
+  .cp3-reports .cp3-report{margin:10px 0}
+  .cp3-reports .cp3-report-short{break-inside:avoid}
+  .cp3-reports .report-selection{font-size:11px}
+  .cp3-reports .stat-grid .stat-card{padding:10px}
+}
+.cp3-ledger>details{padding:0 20px 20px}.cp3-ledger>details>summary{cursor:pointer;font-weight:700}.cp3-ledger .settings-form{margin-bottom:0}
+.membership-policy-settings label.consent-field{display:flex;align-items:flex-start;gap:10px;margin:12px 0}.membership-policy-settings input[type=checkbox]{width:16px;height:16px;min-height:16px;flex:none;padding:0;margin:2px 0;accent-color:var(--lime)}

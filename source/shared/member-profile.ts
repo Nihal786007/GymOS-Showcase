@@ -1,0 +1,6 @@
+import type {MemberSummary,Period} from './member-status.ts';
+export type ProfileCharge={id:number;description:string;amount_paise:number;paid_paise:number;balance_paise:number;due_date:string;created_at:string};
+export type ProfilePayment={id:number;member_id:number;charge_id:number;amount_paise:number;method:string;payment_date:string;transaction_ref:string;note:string;description:string;full_name:string;member_code:string;phone:string;reversed_at:string|null;reversal_reason:string|null};
+export type ProfileSubscription=Period&{fee_paise:number;discount_paise:number;joining_fee_paise:number;discount_details_json:string;charged_paise:number|null;paid_paise:number|null;balance_paise:number|null;freeze_policy:string|null;freezes:Array<{id:number;start_date:string;resume_due:string;resumed_on:string|null;extension_days:number}>;date_override_reason?:string};
+export type ProfileVisit={id:number;visit_date:string;checkin_at:string;note:string};
+export type MemberProfile={member:MemberSummary;today:string;charges:ProfileCharge[];payments:ProfilePayment[];subscriptions:ProfileSubscription[];attendance:ProfileVisit[];overdue_paise:number;ledger:{payments:Array<Record<string,any>>;allocations:Array<Record<string,any>>;refunds:Array<Record<string,any>>};policies:{pause:string;attendance:string;renewal:string;billing:string}};

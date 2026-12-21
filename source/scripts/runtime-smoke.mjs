@@ -1,0 +1,308 @@
+import {readFingerprint} from './data-witness-lib.mjs';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { serviceEnvironment } from '../electron/security.mjs';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const packageInfo=JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8'));
+const resources=process.argv[2]?path.resolve(process.argv[2]):undefined;
+const previousResources=process.argv[3]?path.resolve(process.argv[3]):undefined;
+const adjacentResources=process.argv[4]?path.resolve(process.argv[4]):undefined;
+const runtime=resources?path.join(resources,'runtime'):path.join(root,'build/server-runtime');
+const ui=resources?path.join(resources,'ui'):path.join(root,'dist');
+const temp=await fs.mkdtemp(path.join(os.tmpdir(),'.gymos-runtime-'));
+const addDays=(date,days)=>{const value=new Date(date+'T12:00:00Z');value.setUTCDate(value.getUTCDate()+days);return value.toISOString().slice(0,10);};
+const checks=[];let child,origin,cookie='';let currentData;
+function pass(name){checks.push(name);console.log('PASS: '+name);}
+async function start(data,selectedRuntime=runtime,selectedUi=ui){
+  currentData=data;cookie='';
+  const {appVersion}=JSON.parse(await fs.readFile(path.join(selectedRuntime,'runtime-manifest.json'),'utf8'));
+  child=spawn(path.join(selectedRuntime,'node.exe'),[path.join(selectedRuntime,'server.cjs')],{cwd:selectedRuntime,windowsHide:true,stdio:['ignore','pipe','pipe'],env:serviceEnvironment(process.env,{NODE_PATH:path.join(selectedRuntime,'modules'),NODE_ENV:'production',GYMOS_ELECTRON:'1',API_PORT:'0',GYMOS_APP_VERSION:appVersion,GYMOS_DB_PATH:path.join(data,'gymos.sqlite'),GYMOS_DIST_DIR:selectedUi})});
+  let stderr='';child.stderr.on('data',chunk=>stderr+=chunk);
+  origin=await new Promise((resolve,reject)=>{let buffer='';const timer=setTimeout(()=>reject(new Error('Service did not start: '+stderr)),10000);child.once('error',error=>{clearTimeout(timer);reject(error);});child.once('exit',code=>{clearTimeout(timer);reject(new Error('Service exited '+code+': '+stderr));});child.stdout.on('data',chunk=>{buffer+=chunk;for(const line of buffer.split('\n'))if(line.startsWith('GYMOS_READY ')){clearTimeout(timer);resolve('http://127.0.0.1:'+JSON.parse(line.slice(12)).port);}});});
+}
+async function request(route,body,method=body?'POST':'GET'){
+  const response=await fetch(origin+route,{method,headers:{'Content-Type':'application/json',Cookie:cookie},body:body?JSON.stringify(body):undefined});
+  const auth=response.headers.get('set-cookie');if(auth)cookie=auth.split(';')[0];
+  const json=await response.json();assert.ok(response.ok,route+': '+JSON.stringify(json));return json;
+}
+async function stop(){
+  if(!child||child.exitCode!==null)return;
+  const exited=once(child,'exit',{signal:AbortSignal.timeout(5000)});
+  await request('/api/stop',{});await exited;child=undefined;
+}
+async function upload(bytes){
+  const response=await fetch(origin+'/api/backups/restore-upload',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/octet-stream'},body:bytes});
+  assert.equal(response.status,200,await response.text());
+  assert.match(response.headers.get('set-cookie'),/^mm_owner_session=;/);
+  assert.equal((await fs.readdir(path.join(currentData,'backups'))).some(name=>name.startsWith('.upload-')),false);
+  assert.equal((await fetch(origin+'/api/me',{headers:{Cookie:cookie}})).status,401,'pre-restore session must be revoked');
+  cookie='';
+}
+try{
+  await start(path.join(temp,'login-limit'));
+  const loginPassword='Fictional packaged login cooldown password';
+  await request('/api/setup',{password:loginPassword});
+  const tryLogin=()=>fetch(origin+'/api/login',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({password:'incorrect fictional password'})
+  });
+  for(let attempt=0;attempt<5;attempt++)assert.equal((await tryLogin()).status,401);
+  const limited=await tryLogin();
+  assert.equal(limited.status,429);
+  assert.match((await limited.json()).error,/Wait one minute/);
+  await stop();
+  pass('Packaged API returns a cooldown response after five rejected owner sign-ins');
+
+  await start(path.join(temp,'first'));
+  assert.equal((await fetch(origin+'/api/members')).status,401);
+  assert.equal((await fetch(origin+'/api/status',{headers:{Origin:'https://untrusted.example'}})).status,403);
+  pass('Local API rejects unauthenticated records access and foreign-origin requests');
+  const home=await fetch(origin);assert.equal(home.status,200);const html=await home.text();assert.match(html,/<div id="root">/);const asset=html.match(/src="([^"]+\.js)"/)[1];assert.equal((await fetch(origin+asset)).status,200);
+  pass('Packaged Node serves physical production HTML and JavaScript assets');
+  const publicBrand=await (await fetch(origin+'/api/branding')).json();assert.deepEqual(Object.keys(publicBrand).sort(),['accent_color','currency','gym_name','logo_data_url','tagline','theme_preset','timezone']);assert.equal((await fetch(origin+'/api/settings')).status,401);pass('Public branding exposes only display identity/theme/currency/timezone; private settings require owner login');
+  const password='GymOS disposable runtime owner 2026!';await request('/api/setup',{password});
+  await request('/api/settings',{gym_name:'Nial Builds',address:'Fictional runtime QA address',email:'qa@example.test',whatsapp_phone:'9000022222',receipt_header:'Nial Builds membership receipt',receipt_footer:'QA footer'},'PUT');assert.equal((await request('/api/settings')).gym_name,'Nial Builds');assert.equal((await (await fetch(origin+'/api/branding')).json()).gym_name,'Nial Builds');pass('Nial Builds branding saves and updates the unauthenticated login-brand response');
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
+  const member=await request('/api/members',{fullName:'Disposable Runtime Member',phone:'+91 90000 77777',joinedDate:today,whatsappConsent:true});
+  const plan=await request('/api/plans',{name:'Monthly',durationDays:30,feePaise:150000,description:'Disposable runtime check'});
+  await request('/api/members/'+member.id+'/subscriptions',{planId:plan.id,startDate:today,expiryDate:today,billingDueDate:today});
+  const charge=(await request('/api/charges/open'))[0];
+  await request('/api/payments',{memberId:member.id,chargeId:charge.charge_id,amountPaise:80000,method:'upi',transactionRef:'RUNTIME-800',paymentDate:today,requestKey:'runtime-payment-retry-key'});
+  assert.equal((await request('/api/charges/open'))[0].balance_paise,70000);
+  await request('/api/payments',{memberId:member.id,chargeId:charge.charge_id,amountPaise:80000,method:'upi',transactionRef:'RUNTIME-800',paymentDate:today,requestKey:'runtime-payment-retry-key'});assert.equal((await request('/api/payments')).length,1);pass('Repeated payment request creates one receipt and retains the correct balance');
+  pass('Owner setup, member registration and ₹1500 minus ₹800 equals ₹700');
+  await request('/api/attendance',{memberId:member.id});assert.equal((await request('/api/attendance')).length,1);
+  await request('/api/members/'+member.id+'/renew',{planId:plan.id,billingDueDate:today,requestKey:'runtime-renewal-request-key'});assert.equal((await request('/api/subscriptions')).length,2);
+  pass('Attendance and subscription renewal preserve separate history');
+  const backup=await request('/api/backups',{});const download=await fetch(origin+'/api/backups/'+backup.filename+'/download',{headers:{Cookie:cookie}});assert.equal(download.status,200);assert.match(download.headers.get('content-disposition'),/Nial-Builds-/);const bytes=Buffer.from(await download.arrayBuffer());
+  assert.equal((await fs.readdir(path.join(currentData,'backups'))).some(name=>name.startsWith('.pending-')),false);
+  pass('A completed manual backup leaves no temporary SQLite staging files');
+  assert.equal(download.headers.get('cache-control'),'no-store');
+  for(const route of ['/api/members','/api/payments','/api/attendance','/api/reports','/api/settings']){
+    const response=await fetch(origin+route,{headers:{Cookie:cookie}});
+    assert.equal(response.status,200,route);
+    assert.equal(response.headers.get('cache-control'),'no-store',route);
+    await response.arrayBuffer();
+  }
+  pass('Private financial and member records and backup downloads instruct browsers not to store responses');
+  const badUpload=await fetch(origin+'/api/backups/restore-upload',{method:'POST',
+    headers:{Cookie:cookie,'Content-Type':'application/octet-stream'},body:Buffer.alloc(1024)});
+  assert.equal(badUpload.ok,false);
+  await badUpload.arrayBuffer();
+  assert.ok((await request('/api/backups')).some(row=>row.filename===backup.filename));
+  const backupNames=await fs.readdir(path.join(currentData,'backups'));
+  assert.equal(backupNames.some(name=>name.startsWith('.upload-')||name.startsWith('uploaded-')),false);
+  assert.equal((await request('/api/members')).length,1);
+  pass('Rejected restore upload leaves no temporary backup listing or file and preserves the current workspace');
+  const earlierSession=cookie;
+  await request('/api/login',{password});
+  const restoringSession=cookie;
+  await request('/api/backups/restore',{filename:backup.filename});
+  for(const expired of [earlierSession,restoringSession])assert.equal((await fetch(origin+'/api/me',{headers:{Cookie:expired}})).status,401);
+  await request('/api/login',{password});
+  pass('Restoring a local snapshot revokes both the requester and another existing owner session');
+  await request('/api/members',{fullName:'Remove Through Restore',phone:'+91 90000 77778',joinedDate:today});await upload(bytes);await request('/api/login',{password});assert.equal((await request('/api/members')).length,1);
+  pass('Manual backup export and verified restoration retain original member');
+  await stop();await start(path.join(temp,'first'));await request('/api/login',{password});assert.equal((await request('/api/settings')).gym_name,'Nial Builds');assert.equal((await request('/api/members'))[0].full_name,'Disposable Runtime Member');assert.equal((await request('/api/payments')).length,1);assert.equal((await request('/api/attendance')).length,1);assert.equal((await request('/api/subscriptions')).length,2);
+  const settled=await request('/api/payments',{memberId:member.id,chargeId:charge.charge_id,amountPaise:70000,method:'cash',paymentDate:today});assert.equal(settled.balancePaise,0);
+  pass('Member, payments, attendance and renewals survive a service process restart');
+  const crashed=once(child,'exit',{signal:AbortSignal.timeout(5000)});child.kill('SIGKILL');await crashed;child=undefined;
+  await start(path.join(temp,'first'));await request('/api/login',{password});
+  const persisted=await request('/api/members/'+member.id+'/charges');assert.equal(persisted.find(row=>row.id===charge.charge_id).balance_paise,0);assert.equal((await request('/api/payments')).length,2);assert.equal((await request('/api/attendance')).length,1);
+  pass('Committed payment receipts survive abrupt service termination and SQLite WAL recovery');
+  await stop();await start(path.join(temp,'replacement'));await request('/api/setup',{password:'Temporary replacement owner setup'});await upload(bytes);await request('/api/login',{password});assert.equal((await request('/api/members')).length,1);assert.equal((await request('/api/payments')).length,1);assert.equal((await request('/api/attendance')).length,1);
+  pass('Exported backup restores into an independent clean data directory with the original owner login');
+  await stop();
+  await start(path.join(temp,'sprint'));
+  assert.equal((await fetch(origin+'/api/offers')).status,401);
+  await request('/api/setup',{password});
+  const sprintMember=await request('/api/members',{fullName:'Sprint payload QA',phone:'9000066601',joinedDate:today});
+  const sprintPlan=await request('/api/plans',{name:'Calendar quarter',durationUnit:'months',durationValue:3,feePaise:300000,joiningFeePaise:20000});
+  assert.equal(sprintPlan.duration_unit,'months');assert.equal(sprintPlan.duration_value,3);
+  const sprintOffer=await request('/api/offers',{name:'Payload student offer',category:'student',eligibility:'Fictional owner approval',eligiblePlanIds:[sprintPlan.id],kind:'percent',value:1000,startsOn:'2026-01-01',endsOn:'2027-12-31',active:true,usageLimit:1,combinable:false});
+  const sprintInput={planId:sprintPlan.id,startDate:today,expiryDate:today,billingDueDate:today,feePaise:300000,includeJoiningFee:true,offerIds:[sprintOffer.id],eligibilityConfirmed:true,requestKey:'sprint-subscription-retry-0001'};
+  const assigned=await request('/api/members/'+sprintMember.id+'/subscriptions',sprintInput);
+  assert.equal(assigned.balancePaise,288000);
+  assert.deepEqual(await request('/api/members/'+sprintMember.id+'/subscriptions',sprintInput),assigned);
+  assert.equal((await request('/api/offers'))[0].used,1);assert.equal((await request('/api/subscriptions')).length,1);
+  pass('Final payload supports calendar plans, joining fees, eligible offers and one-charge subscription retries');
+  const exhausted=await fetch(origin+'/api/members/'+sprintMember.id+'/subscriptions',{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({...sprintInput,requestKey:'sprint-another-subscription-0002'})});assert.equal(exhausted.status,400);
+  await request('/api/plans/'+sprintPlan.id+'/status',{status:'inactive'});assert.equal((await request('/api/plans'))[0].active,0);
+  await request('/api/plans/'+sprintPlan.id+'/status',{status:'active'});
+  await request('/api/subscriptions/'+assigned.membershipId+'/state',{state:'paused'});assert.equal((await request('/api/dashboard')).activeMembers,0);
+  await request('/api/attendance',{memberId:sprintMember.id});assert.equal((await request('/api/attendance?month='+today.slice(0,7))).length,1);
+  await request('/api/subscriptions/'+assigned.membershipId+'/state',{state:'active'});
+  pass('Offer limits, plan availability, pause/resume and complete monthly attendance enforce through authenticated APIs');
+  const sprintBackup=await request('/api/backups',{});
+  const sprintBytes=Buffer.from(await (await fetch(origin+'/api/backups/'+sprintBackup.filename+'/download',{headers:{Cookie:cookie}})).arrayBuffer());
+  await stop();await start(path.join(temp,'sprint-replacement'));await request('/api/setup',{password:'Temporary sprint replacement password'});await upload(sprintBytes);await request('/api/login',{password});
+  assert.equal((await request('/api/offers'))[0].used,1);const restoredSprint=(await request('/api/subscriptions'))[0];assert.equal(restoredSprint.discount_paise,32000);assert.equal(restoredSprint.joining_fee_paise,20000);assert.match(restoredSprint.discount_details_json,/Payload student offer/);
+  pass('Final payload restores offers, usage and historical joining-fee/discount snapshots into an independent workspace');
+  await request('/api/settings/password',{currentPassword:password,newPassword:'Changed sprint owner password QA'});
+  assert.equal((await request('/api/members')).length,1);await request('/api/logout',{});await request('/api/login',{password:'Changed sprint owner password QA'});
+  pass('Owner can change password while keeping the active session usable and sign in again');
+  await stop();
+  await start(path.join(temp,'guided'));
+  await request('/api/setup/draft',{step:'owner',gym_name:'Independent Gym QA',tagline:'Local strength'},'PUT');
+  await request('/api/setup',{password,guided:true});
+  assert.equal((await fetch(origin+'/api/setup/draft')).status,409);
+  assert.equal((await fetch(origin+'/api/onboarding',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:'plans'})})).status,401);
+  await request('/api/onboarding',{step:'plans',theme_preset:'royal-blue'},'PUT');
+  await request('/api/plans',{name:'Owner custom 90-day plan',durationUnit:'days',durationValue:90,feePaise:400000});
+  await request('/api/onboarding',{step:'payments'},'PUT');
+  await request('/api/onboarding',{step:'dates',payment_methods:'cash,upi',due_offset_days:'7'},'PUT');
+  for(const step of ['reminders','backup','review'])await request('/api/onboarding',{step,whatsapp_reminders:'disabled'},'PUT');
+  const completed=await request('/api/onboarding/finish',{backupAcknowledged:true});assert.equal(completed.settings.onboarding_step,'complete');
+  pass('Guided setup persists draft, blocks unauthenticated continuation and completes with a verified manual backup');
+  for(const theme of ['midnight-lime','royal-blue','premium-gold','electric-purple','crimson-red','clean-light']){await request('/api/settings',{theme_preset:theme,accent_color:''},'PUT');assert.equal((await request('/api/settings')).theme_preset,theme);}
+  await stop();await start(path.join(temp,'guided'));await request('/api/login',{password});
+  const finalSettings=await request('/api/settings');assert.equal(finalSettings.theme_preset,'clean-light');assert.equal(finalSettings.due_offset_days,'7');assert.equal(finalSettings.payment_methods,'cash,upi');assert.equal(finalSettings.whatsapp_reminders,'disabled');assert.equal(finalSettings.onboarding_step,'complete');
+  pass('All six themes save through the final API; completed setup and operating preferences survive service restart');
+  const guidedBackup=await request('/api/backups',{});const guidedBytes=Buffer.from(await (await fetch(origin+'/api/backups/'+guidedBackup.filename+'/download',{headers:{Cookie:cookie}})).arrayBuffer());await stop();
+  await start(path.join(temp,'guided-replacement'));await request('/api/setup',{password:'Temporary guided replacement account'});await upload(guidedBytes);await request('/api/login',{password});
+  const recovered=await request('/api/settings');assert.equal(recovered.theme_preset,'clean-light');assert.equal(recovered.gym_name,'Independent Gym QA');assert.equal(recovered.onboarding_step,'complete');assert.equal((await request('/api/plans'))[0].fee_paise,400000);await stop();
+  pass('Independent workspace recovery preserves customer theme, branding, completed setup, custom plan and original owner');
+  await start(path.join(temp,'replacement'));
+  await request('/api/login',{password});
+  const {recoveryCodes}=await request('/api/settings/recovery-codes',{currentPassword:password});
+  assert.equal(recoveryCodes.length,8);
+  const beforeReset=readFingerprint(path.join(currentData,'gymos.sqlite'));
+  const previousSession=cookie;
+  const replacementPassword='Disposable runtime recovery password 2026!';
+  const reset={code:recoveryCodes[0],newPassword:replacementPassword,confirm:replacementPassword};
+  await request('/api/recovery/reset',reset);
+  assert.equal((await fetch(origin+'/api/me',{headers:{Cookie:previousSession}})).status,401);
+  const rejected=async(route,body,status)=>{
+    const response=await fetch(origin+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    assert.equal(response.status,status);
+  };
+  await rejected('/api/recovery/reset',reset,400);
+  await rejected('/api/login',{password},401);
+  await request('/api/login',{password:replacementPassword});
+  const afterReset=readFingerprint(path.join(currentData,'gymos.sqlite'));
+  assert.equal(afterReset.integrity,'ok');
+  assert.notDeepEqual(afterReset.tables.owner_account,beforeReset.tables.owner_account);
+  delete beforeReset.tables.owner_account;
+  delete afterReset.tables.owner_account;
+  assert.deepEqual(afterReset.tables,beforeReset.tables);
+  await stop();
+  await start(path.join(temp,'replacement'));
+  await request('/api/login',{password:replacementPassword});
+  await rejected('/api/recovery/reset',reset,400);
+  await stop();
+  pass('Offline recovery revokes sessions, rejects old credentials and consumed codes after restart, and preserves all business fingerprints');
+  await start(path.join(temp,'member-checkpoint2'));
+  assert.equal((await fetch(origin+'/api/members/1/profile')).status,401);
+  await request('/api/setup',{password});await request('/api/settings',{gym_name:'Checkpoint Two Gym',theme_preset:'clean-light',due_offset_days:'7'},'PUT');
+  const person=await request('/api/members',{fullName:'Fictional Profile Owner',phone:'9000066666',joinedDate:today,whatsappConsent:true});
+  const monthly=await request('/api/plans',{name:'Profile monthly',durationDays:30,feePaise:150000});
+  const quarterly=await request('/api/plans',{name:'Profile quarterly',durationDays:90,feePaise:400000});
+  const firstOffer=await request('/api/offers',{name:'First membership QA',category:'new_member',eligibility:'First agreement only',eligiblePlanIds:[monthly.id],kind:'percent',value:1000,startsOn:today,endsOn:addDays(today,365),active:true,combinable:false});
+  const firstAgreement=await request('/api/members/'+person.id+'/subscriptions',{planId:monthly.id,startDate:today,expiryDate:addDays(today,29),billingDueDate:today,offerIds:[firstOffer.id],eligibilityConfirmed:true,expectedPayablePaise:135000,catalogDurationUnit:'days',catalogDurationValue:30,requestKey:'profile-first-agreement'});
+  assert.equal((await request('/api/members/'+person.id+'/profile')).payments.length,0);
+  await request('/api/payments',{memberId:person.id,chargeId:firstAgreement.chargeId,amountPaise:135000,method:'cash',paymentDate:today});
+  await request('/api/attendance',{memberId:person.id});
+  const renewalOffer=await request('/api/offers',{name:'Renewal QA',category:'renewal',eligibility:'Existing agreement',eligiblePlanIds:[quarterly.id],kind:'fixed',value:10000,startsOn:today,endsOn:addDays(today,365),active:true,combinable:false});
+  const renewalBody={planId:quarterly.id,offerIds:[renewalOffer.id],eligibilityConfirmed:true,expectedPayablePaise:390000,requestKey:'profile-quarterly-renewal'};
+  const renewal=await request('/api/members/'+person.id+'/renew',renewalBody);assert.deepEqual(await request('/api/members/'+person.id+'/renew',renewalBody),renewal);
+  await request('/api/payments',{memberId:person.id,chargeId:renewal.chargeId,amountPaise:100000,method:'upi',paymentDate:today,transactionRef:'PROFILE-QA-1000'});
+  let profile=await request('/api/members/'+person.id+'/profile');assert.equal(profile.member.plan_name,monthly.name);assert.equal(profile.member.membership_status,'Active');assert.equal(profile.subscriptions.length,2);assert.equal(profile.member.balance_paise,290000);assert.equal(profile.subscriptions[0].billing_due_date,addDays(today,37));
+  pass('Member profile keeps current and future agreements separate, reconciles discounted receipts and prevents duplicate direct renewals');
+  await request('/api/members/'+person.id+'/archive',{});profile=await request('/api/members/'+person.id+'/profile');assert.ok(profile.member.archived_at);assert.equal(profile.payments.length,2);assert.equal(profile.attendance.length,1);const archivedTotals=await request('/api/dashboard');assert.equal(archivedTotals.activeMembers,0);assert.equal(archivedTotals.archivedMembers,1);assert.equal(archivedTotals.collectedToday,235000);assert.equal(archivedTotals.outstanding,290000);
+  await request('/api/members',{fullName:'Fictional Phone Conflict',phone:'9000066666',joinedDate:today});
+  const failedRestore=await fetch(origin+'/api/members/'+person.id+'/restore',{method:'POST',headers:{Cookie:cookie}});assert.equal(failedRestore.status,409);
+  await request('/api/members/'+person.id,{fullName:'Updated Fictional Profile',phone:'9000077777',joinedDate:today,notes:'Contact corrected before restore'},'PUT');await request('/api/members/'+person.id+'/restore',{});assert.equal((await request('/api/members/'+person.id+'/profile')).member.member_code,profile.member.member_code);
+  pass('Archive retains historical finance and visits; conflicting reactivation rejects and corrected contact restores the same member identity');
+  const beforeAccess=(await request('/api/members/'+person.id+'/profile')).charges;await request('/api/subscriptions/'+firstAgreement.membershipId+'/state',{state:'paused'});assert.equal((await request('/api/dashboard')).activeMembers,0);await request('/api/subscriptions/'+firstAgreement.membershipId+'/state',{state:'active'});assert.deepEqual((await request('/api/members/'+person.id+'/profile')).charges,beforeAccess);
+  await request('/api/plans/'+quarterly.id,{name:'Updated quarterly',durationUnit:'months',durationValue:3,feePaise:450000},'PUT');assert.equal((await request('/api/members/'+person.id+'/profile')).subscriptions[0].fee_paise,400000);
+  const noKey=await fetch(origin+'/api/members/'+person.id+'/renew',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({planId:quarterly.id})});assert.equal(noKey.status,400);
+  const futureVisit=await fetch(origin+'/api/attendance',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({memberId:person.id,visitDate:addDays(today,1)})});assert.equal(futureVisit.status,400);
+  pass('Profile actions preserve agreed finance through pause/resume and future catalogue edits; unidentifiable renewals and future visits reject');
+  await stop();
+
+  await start(path.join(temp,'checkpoint3'));await request('/api/setup',{password});
+  await request('/api/settings',{membership_policy:JSON.stringify({graceDays:2,allowExpired:false,allowPaused:false,freezeEnabled:true,maxFreezeDays:7,extendFreeze:true})},'PUT');
+  const cp3member=await request('/api/members',{fullName:'Checkpoint Three Fictional',phone:'9000066677',joinedDate:today});
+  const cp3plan=await request('/api/plans',{name:'Calendar monthly CP3',durationUnit:'months',durationValue:1,feePaise:150000});
+  const cp3sub=await request('/api/members/'+cp3member.id+'/subscriptions',{planId:cp3plan.id,startDate:today,expiryDate:addDays(today,29),billingDueDate:today,discountPaise:10000,discountReason:'Owner test'});
+  assert.equal((await fetch(origin+'/api/reports')).status,401);assert.equal((await fetch(origin+'/api/ledger')).status,401);
+  const cp3advance=await request('/api/payments',{memberId:cp3member.id,advance:true,amountPaise:200000,method:'cash',transactionRef:'CP3-SOURCE-ADVANCE',requestKey:'cp3-advance-request'});
+  const duplicateAdvance=await fetch(origin+'/api/payments',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({memberId:cp3member.id,advance:true,amountPaise:200000,method:'cash',transactionRef:'CP3-SOURCE-ADVANCE',requestKey:'cp3-other-advance-request'})});assert.equal(duplicateAdvance.status,400);
+  const cp3allocate={advanceId:cp3advance.paymentId,chargeId:cp3sub.chargeId,amountPaise:100000,requestKey:'cp3-allocation-request'};assert.deepEqual(await request('/api/ledger/allocate',cp3allocate),await request('/api/ledger/allocate',cp3allocate));
+  const cp3refund={paymentId:cp3advance.paymentId,amountPaise:25000,refundDate:today,reason:'Returned unused credit',requestKey:'cp3-refund-request'};await request('/api/ledger/refund',cp3refund);await request('/api/ledger/refund',cp3refund);
+  const cp3report=await request('/api/reports');assert.equal(cp3report.summary.invoiced_paise,140000);assert.equal(cp3report.summary.discount_paise,10000);assert.equal(cp3report.summary.receipts_paise,200000);assert.equal(cp3report.summary.net_collections_paise,175000);assert.equal(cp3report.summary.outstanding_paise,40000);assert.equal(cp3report.summary.unallocated_credit_paise,75000);assert.equal((await request('/api/dashboard')).collectedToday,175000);
+  pass('Authenticated reporting reconciles invoices, discounts, actual receipts/refunds, credit allocation and outstanding without duplicate retries');
+  await request('/api/subscriptions/'+cp3sub.membershipId+'/freeze',{resumeDue:addDays(today,3),reason:'Approved fictional trip'});
+  const pausedCheckin=await fetch(origin+'/api/attendance',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({memberId:cp3member.id})});assert.equal(pausedCheckin.status,400);
+  await request('/api/subscriptions/'+cp3sub.membershipId+'/state',{state:'active'});await request('/api/attendance',{memberId:cp3member.id});
+  const cp3visit=(await request('/api/reports?start='+today+'&end='+today+'&memberId='+cp3member.id)).attendance;assert.equal(cp3visit.length,1);assert.ok(cp3visit[0].recorded_timestamp_utc.endsWith('Z'));
+  const cp3renew=await request('/api/members/'+cp3member.id+'/renew',{planId:cp3plan.id,requestKey:'cp3-early-renewal-request'});assert.notEqual(cp3renew.membershipId,cp3sub.membershipId);
+  await request('/api/members/'+cp3member.id+'/archive',{});assert.equal((await request('/api/reports?archive=archived')).attendance.length,1);await request('/api/members/'+cp3member.id+'/restore',{});
+  pass('Saved freeze terms, paused attendance policy, same-day resume, early renewal and archived attendance history work through the runtime API');
+  const cp3before=await request('/api/reports');await stop();await start(path.join(temp,'checkpoint3'));await request('/api/login',{password});assert.deepEqual(await request('/api/reports'),cp3before);assert.equal((await request('/api/ledger')).refunds.length,1);
+  const cp3backup=await request('/api/backups',{});const cp3bytes=await fs.readFile(path.join(currentData,'backups',cp3backup.filename));await stop();await start(path.join(temp,'checkpoint3-restored'));await request('/api/setup',{password:'Replacement temporary CP3 owner 2026!'});await upload(cp3bytes);await request('/api/login',{password});assert.deepEqual(await request('/api/reports'),cp3before);await stop();
+  pass('Schema-5 advances, allocations, refund history, freeze events and reconciled reports survive process restart and independent backup restoration');
+  if(previousResources){
+    await start(path.join(temp,'upgrade'),path.join(previousResources,'runtime'),path.join(previousResources,'ui'));
+    await request('/api/setup',{password});
+    const originalMember=await request('/api/members',{fullName:'Version Compatibility QA',phone:'+91 90000 99999',joinedDate:today});
+    const originalPlan=await request('/api/plans',{name:'Compatibility Plan',durationDays:30,feePaise:150000});
+    await request('/api/members/'+originalMember.id+'/subscriptions',{planId:originalPlan.id,startDate:today,expiryDate:today,billingDueDate:today});
+    const originalCharge=(await request('/api/charges/open'))[0];await request('/api/payments',{memberId:originalMember.id,chargeId:originalCharge.charge_id,amountPaise:50000,method:'cash',paymentDate:today});await request('/api/attendance',{memberId:originalMember.id});await stop();const beforeMigration=readFingerprint(path.join(temp,'upgrade','gymos.sqlite'));
+    await start(path.join(temp,'upgrade'));await request('/api/login',{password});assert.equal((await request('/api/members'))[0].id,originalMember.id);assert.equal((await request('/api/charges/open'))[0].balance_paise,100000);assert.equal((await request('/api/attendance')).length,1);await stop();
+    pass('Previous-version service data opens with the new service, retaining owner login, ₹1000 balance and attendance (not an installer update test)');
+    const migratedFile=path.join(temp,'upgrade','gymos.sqlite');
+    assert.equal(readFingerprint(migratedFile,{legacyOwnerColumns:true}).dataSha256,beforeMigration.dataSha256);
+    const safety=(await fs.readdir(path.join(temp,'upgrade','backups'))).find(name=>name.startsWith('pre-migration-'));assert.ok(safety);assert.equal(readFingerprint(path.join(temp,'upgrade','backups',safety)).dataSha256,beforeMigration.dataSha256);
+    const afterMigration=readFingerprint(migratedFile);
+    await assert.rejects(()=>start(path.join(temp,'upgrade'),path.join(previousResources,'runtime'),path.join(previousResources,'ui')),/newer app version/);assert.deepEqual(readFingerprint(migratedFile),afterMigration);
+    pass('Prior-version business and original owner columns match the verified safety copy after migration; the previous runtime refuses schema 6 without changing any recorded fields');
+  }
+  if(adjacentResources){
+    const adjacentRuntime=path.join(adjacentResources,'runtime');
+    const adjacentUi=path.join(adjacentResources,'ui');
+    const data=path.join(temp,'adjacent-release');
+    await start(data,adjacentRuntime,adjacentUi);
+    const priorVersion=(await request('/api/status')).version;
+    assert.notEqual(priorVersion,packageInfo.version,'Supply a distinct prior build');
+    await request('/api/setup',{password,ownerName:'Fictional Upgrade Owner',username:'fixture.upgrade',confirm:password});
+    await request('/api/settings',{gym_name:'Fictional Upgrade Gym'},'PUT');
+    const member=await request('/api/members',{fullName:'Fictional Upgrade Member',phone:'9000048820',joinedDate:today});
+    const plan=await request('/api/plans',{name:'Fictional Upgrade Monthly',feePaise:150000,durationDays:30});
+    const agreement=await request('/api/members/'+member.id+'/subscriptions',{planId:plan.id,startDate:today,expiryDate:today,billingDueDate:today});
+    await request('/api/payments',{memberId:member.id,chargeId:agreement.chargeId,amountPaise:50000,method:'cash',paymentDate:today});
+    await request('/api/attendance',{memberId:member.id});
+    const original=await request('/api/reports');
+    const backup=await request('/api/backups',{});
+    await stop();
+    const database=path.join(data,'gymos.sqlite');
+    const before=readFingerprint(database);
+    const backupPath=path.join(data,'backups',backup.filename);
+    const backupBefore=createHash('sha256').update(await fs.readFile(backupPath)).digest('hex');
+    await start(data);
+    assert.equal((await request('/api/status')).version,packageInfo.version);
+    await request('/api/login',{username:'fixture.upgrade',password});
+    const reopened=await request('/api/reports?start='+original.start+'&end='+original.end);
+    assert.deepEqual(reopened,original);
+    assert.equal((await request('/api/settings')).gym_name,'Fictional Upgrade Gym');
+    assert.ok((await request('/api/backups')).some(item=>item.filename===backup.filename));
+    await stop();
+    assert.equal(before.integrity,'ok');
+    assert.deepEqual(readFingerprint(database),before);
+    assert.equal(createHash('sha256').update(await fs.readFile(backupPath)).digest('hex'),backupBefore);
+    pass(`${priorVersion} workspace opens under ${packageInfo.version} with the same owner, reports, business fingerprints and original backup`);
+  }
+  await fs.mkdir(path.join(root,'docs'),{recursive:true});
+  await fs.writeFile(path.join(root,'docs/runtime-test-results.json'),JSON.stringify({version:packageInfo.version,passed:checks.length,checks,scope:'Bundled signed Node service and physical UI assets; service restart, abrupt termination, data-directory restoration, and optional service-version compatibility. Not an Electron GUI, installer lifecycle, second computer or Windows reboot test.'},null,2)+'\n');
+}finally{
+  if(child&&child.exitCode===null){try{const exit=once(child,'exit',{signal:AbortSignal.timeout(3000)});child.kill();await exit;}catch{}}
+  if(path.dirname(temp)===os.tmpdir()&&path.basename(temp).startsWith('.gymos-runtime-'))await fs.rm(temp,{recursive:true,force:true});
+}

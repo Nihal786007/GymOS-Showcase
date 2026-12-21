@@ -1,0 +1,1 @@
+export function ledgerSelection<T extends {id:number}>(operation:string,id:string,payments:T[],allocations:T[],refunds:T[]):T|undefined{return (operation==='correctAllocation'?allocations:operation==='correctRefund'?refunds:payments).find(row=>String(row.id)===id);}

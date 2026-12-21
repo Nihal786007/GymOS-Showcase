@@ -1,0 +1,119 @@
+.owner-entry {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.owner-entry-panel {
+  width: min(100%, 456px);
+  padding: clamp(20px, 5vw, 36px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.owner-entry-brand {display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.owner-entry-brand div {display:grid;gap:4px}
+.owner-entry-brand span,.owner-entry-panel p,.owner-entry-panel small,.recovery-codes p {color:var(--muted);line-height:1.5}
+.owner-entry-panel h1 {font-size:clamp(26px,6vw,34px);line-height:1.15;margin:0 0 8px}
+.owner-entry-panel p {font-size:15px;margin:0 0 16px}
+.owner-entry-panel form,.settings-form>form {display:grid;gap:12px}
+.owner-entry-panel label {display:grid;gap:8px;font-size:14px;min-width:0}
+.owner-entry-panel input {min-height:44px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:8px 12px;font:inherit}
+.password-field {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.password-field input {width:100%;min-height:44px}
+.password-field button,.owner-entry-panel button {min-height:44px}
+.owner-entry-panel :focus-visible,.password-field :focus-visible,.recovery-codes :focus-visible {outline:2px solid var(--lime);outline-offset:2px}
+.recovery-codes ul {display:grid;gap:8px;padding:12px 0;list-style:none;overflow-wrap:anywhere}
+.recovery-codes code {font-variant-numeric:tabular-nums}
+.recovery-codes .row-actions {flex-wrap:wrap;gap:8px}
+.recovery-codes .button {min-height:44px}
+.recovery-print-hint {font-size:13px;margin-top:10px}
+.recovery-print {display:none}
+@media print {
+  body:has(>.recovery-print) {min-height:0}
+  body:has(>.recovery-print)>:not(.recovery-print) {display:none!important}
+  .recovery-codes {display:none!important}
+  .recovery-print {display:block;color:#111;background:#fff;max-width:680px;margin:24px auto;padding:0 16px;font:14px/1.5 "Segoe UI",sans-serif}
+  .recovery-print h1 {margin:4px 0 12px;font-size:26px}
+  .recovery-print ul {margin:22px 0;padding:0;list-style:none}
+  .recovery-print li {padding:8px 0;border-bottom:1px solid #aaa;break-inside:avoid}
+  .recovery-print code {font:14px/1.5 Consolas,monospace}
+}
+.dashboard-actions {display:flex;flex-wrap:wrap;gap:8px}
+.dashboard-actions button {min-height:44px}
+.dashboard-summary {display:grid;grid-template-columns:1.4fr 1.2fr 1fr 1fr;margin:0 0 24px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.dashboard-summary button {display:grid;gap:8px;text-align:left;min-width:0;background:none;border:0;border-inline-start:1px solid var(--line);color:var(--text);padding:20px;cursor:pointer;transition:background 160ms ease}
+.dashboard-summary button:first-child {border-inline-start:0}
+.dashboard-summary button:hover {background:var(--accent-soft)}
+.dashboard-summary button:focus-visible {outline:2px solid var(--lime);outline-offset:-4px}
+.dashboard-summary span,.dashboard-summary small {color:var(--muted);font-size:13px;line-height:1.4}
+.dashboard-summary strong {font-size:clamp(21px,2.3vw,34px);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.collection-views {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;margin-bottom:24px}
+.collection-views h2 {font-size:15px;margin:0 0 4px}
+.collection-views p {color:var(--muted);margin:0}
+.collection-views button strong {margin-inline-start:8px;font-variant-numeric:tabular-nums}
+.stat-link {text-align:left;color:var(--text);cursor:pointer}
+.stat-link:focus-visible {outline:2px solid var(--lime);outline-offset:2px}
+.billing-amount {font-variant-numeric:tabular-nums}
+.reminder-message {display:grid;gap:8px;font-weight:600}
+.reminder-message textarea {width:100%;resize:vertical;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font:inherit;font-weight:400}
+.reminder-message textarea:focus-visible {outline:2px solid var(--lime);outline-offset:2px}
+.reminder-actions .button {min-height:44px}
+.member-register-table .row-actions {flex-wrap:wrap}
+.member-register-table .profile-name {white-space:normal;text-align:start;overflow-wrap:anywhere}
+.collection-filter {padding:0 20px 12px}
+.dashboard-follow-up {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 20px}
+.dashboard-follow-up h2 {margin:0;font-size:16px}
+.dashboard-follow-up strong {margin-inline-start:4px;font-variant-numeric:tabular-nums}
+.collection-summary {gap:0;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.collection-summary .stat-card {border:0;border-radius:0;background:none;padding:16px}
+.collection-summary .stat-card+.stat-card {border-inline-start:1px solid var(--line)}
+.collection-summary .stat-card i {display:none}
+.collections-chart {margin:20px 0;padding:16px 20px;border-block:1px solid var(--line)}
+.collections-chart h2 {margin:0;font-size:16px}
+.collections-chart p {margin:6px 0 12px;color:var(--muted)}
+.collections-chart ul {list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.collections-chart li {display:grid;grid-template-columns:minmax(100px,12rem) minmax(32px,1fr) minmax(68px,max-content);gap:12px;align-items:center;font-size:13px}
+.collections-chart strong {text-align:end;font-variant-numeric:tabular-nums}
+.chart-track {height:12px;position:relative;background:var(--surface);border-radius:2px}
+.chart-bar {height:100%;background:var(--lime);border-radius:2px}
+.with-refunds .chart-track::after {content:'';position:absolute;inset:0 auto 0 50%;border-inline-start:1px solid var(--muted)}
+.with-refunds .chart-bar {position:absolute;left:50%}
+.with-refunds .chart-bar[data-negative] {left:auto;right:50%;background:var(--red)}
+@media(max-width:1100px){
+  .collection-summary .stat-card:nth-child(3) {border-inline-start:0}
+  .collection-summary .stat-card:nth-child(n+3) {border-block-start:1px solid var(--line)}
+}
+@media(max-width:1060px){
+  .dashboard-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dashboard-summary button:nth-child(3) {border-inline-start:0}
+  .dashboard-summary button:nth-child(n+3) {border-block-start:1px solid var(--line)}
+}
+@media(max-width:500px){
+  .dashboard-summary button {padding:12px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .owner-entry *, .password-field *, .dashboard-summary button {transition:none;animation:none}
+}
+.modal:is(.subscription-dialog,.payment-dialog) {width:min(990px,100%)}
+.charge-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(250px, .65fr);gap:22px;align-items:start}
+:is(.subscription-dialog,.payment-dialog)>header,:is(.subscription-dialog,.payment-dialog) form>footer {background:var(--panel)}
+:is(.subscription-dialog,.payment-dialog) .quote-summary {margin:0;align-self:start;position:sticky;top:0;background:var(--surface);border-color:var(--line);color:var(--text)}
+:is(.subscription-dialog,.payment-dialog) .quote-summary :is(p,small) {color:var(--muted)}
+:is(.subscription-dialog,.payment-dialog) .quote-summary h3 {margin:0 0 12px;font-size:17px}
+:is(.subscription-dialog,.payment-dialog) .quote-summary dt {overflow-wrap:anywhere}
+:is(.subscription-dialog,.payment-dialog) .quote-summary dd {font-variant-numeric:tabular-nums}
+:is(.subscription-dialog,.payment-dialog) .quote-summary .subscription-total {font-weight:700;color:var(--text)}
+:is(.subscription-dialog,.payment-dialog) .form-grid>* {min-width:0}
+:is(.subscription-dialog,.payment-dialog) .money-input {border-color:var(--line);background:var(--input)}
+:is(.subscription-dialog,.payment-dialog) .money-input>span {border-color:var(--line);background:var(--surface);color:var(--text)}
+:is(.subscription-dialog,.payment-dialog) .money-input:focus-within {border-color:var(--lime);outline:2px solid var(--lime);outline-offset:2px}
+.modal-backdrop:has(>:is(.subscription-dialog,.payment-dialog)) {z-index:13}
+@media(max-width:760px){
+  .charge-layout {grid-template-columns:1fr}
+  :is(.subscription-dialog,.payment-dialog) .quote-summary {position:static}
+}
+
+.payment-full-balance {justify-self:start;align-self:end;min-height:42px}

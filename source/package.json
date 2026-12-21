@@ -1,0 +1,126 @@
+{
+  "name": "mm-builds-manager",
+  "version": "0.1.20",
+  "license": "MIT",
+  "private": true,
+  "productName": "GymOS Manager",
+  "main": "electron/main.mjs",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"npm:server:dev\" \"npm:web:dev\"",
+    "server:dev": "tsx watch server/index.ts",
+    "web:dev": "vite",
+    "desktop": "npm run build && npm run build:electron-main && electron .",
+    "build": "tsc --noEmit && vite build",
+    "build:electron-main": "node scripts/build-electron-main.mjs",
+    "dist:win": "npm run build && npm run build:electron-main && electron-builder --win nsis --x64",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test server/*.test.ts shared/*.test.ts && node --test electron/*.test.mjs scripts/data-witness.test.mjs",
+    "start": "tsx server/index.ts",
+    "dist:win:signed": "npm run build && npm run build:electron-main && electron-builder --win nsis --x64 -c.forceCodeSigning=true",
+    "test:runtime": "node scripts/runtime-smoke.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "express": "^5.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.16",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.8.1",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "concurrently": "^9.2.1",
+    "electron": "^45.0.0",
+    "electron-builder": "^26.18.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.12"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true,
+    "esbuild@0.28.2": true,
+    "electron@45.0.0": true,
+    "electron-winstaller@5.4.0": true
+  },
+  "build": {
+    "appId": "com.mmbuilds.manager",
+    "productName": "GymOS Manager",
+    "asar": true,
+    "files": [
+      "electron/**/*",
+      "!electron/*.test.mjs",
+      "package.json",
+      "shared/phone.mjs",
+      "shared/profile.mjs"
+    ],
+    "asarUnpack": [
+      "**/node_modules/better-sqlite3/**/*"
+    ],
+    "npmRebuild": false,
+    "extraResources": [
+      {
+        "from": "build/server-runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "dist",
+        "to": "ui",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "licenses",
+        "to": "licenses",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "release/0.1.20"
+    },
+    "artifactName": "GymOSManager-0.1.20-Setup.exe",
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "GymOSManager-0.1.20-Setup.exe",
+      "signExts": [
+        ".dll",
+        ".node"
+      ],
+      "icon": "assets/gymos.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GymOS Manager",
+      "menuCategory": "GymOS",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    }
+  },
+  "description": "GymOS Manager is an offline-first gym management application for tracking memberships, attendance, payments, renewals and outstanding fees.",
+  "author": {
+    "name": "Nihal Arfain Ahmed"
+  }
+}
