@@ -6,11 +6,24 @@
 
 Created by **Nihal Arfain Ahmed**, an independent developer. GymOS Manager brings memberships, attendance, manually recorded payments, renewals and outstanding fees into a configurable local Windows application.
 
-**Status: 0.1.20 unsigned Windows test candidate.** The installer is not distributed in this showcase, and installation on a fresh Windows PC with default protections has not been verified. The 0.1.8 QA evidence below is historical and does not certify 0.1.20. No customer adoption, paid sales, production certification or university endorsement is claimed.
+**GymOS Free Edition — public download preparation.** Core gym management is intended to remain free, without subscriptions, advertising, mandatory cloud accounts, or activation. The existing 0.1.21 Windows installer is an unsigned QA candidate. A trusted stable download is pending protected Windows acceptance and publisher signing.
+
+**[Download & release status](https://github.com/Nihal786007/GymOS-Showcase/releases)** · [Report a bug or suggest a feature](https://github.com/Nihal786007/GymOS-Showcase/issues) · [Developer profile](https://github.com/Nihal786007)
+
+### Installing and updating
+
+- Target platform: Windows x64. The desktop installer bundles the runtime; Node.js and a terminal are not needed by gym owners. Exact supported Windows versions will be confirmed during protected-device acceptance.
+- Obtain the stable installer from the Releases page once available. Verify its published SHA-256 and trusted Windows publisher. If Windows blocks it, contact the developer and keep security protections enabled.
+- Open GymOS from the desktop shortcut and create your gym and private owner credentials. Keep recovery codes privately.
+- GymOS stores core records locally, outside installation files. Create a backup before updating, retain a copy on another device, and close GymOS before installing an approved update. Never replace your active database with an empty file.
+- Stable updates will require trusted publisher verification. Automatic installation is disabled during unsigned QA. The releases page is the source of release notes and availability.
+- Do not include member details, phone numbers, payments, databases, passwords or recovery codes in GitHub issues. A private backup contains sensitive data.
+
+The 0.1.8 QA evidence below is historical. No customer adoption, paid sales, production certification or university endorsement is claimed.
 
 This repository includes the portfolio showcase and a cleaned, MIT-licensed GymOS 0.1.20 source snapshot. The original private working repository and its history were not published. No actual customer records or installer are included.
 
-**[Browse the open source](source/) · [MIT license](source/LICENSE).** To download it for free, select **Code → Download ZIP**, extract it, and open `source/`. [Build and test instructions](source/README.md) cover `npm ci`, `npm test`, and `npm run build` on Windows x64 with Node.js 24.18.0.
+**[Browse the open source](source/) · [MIT license](source/LICENSE).** Developers can access the historical source snapshot through GitHub. [Build and test instructions](source/README.md) cover `npm ci`, `npm test`, and `npm run build` on Windows x64 with Node.js 24.18.0.
 
 ## Start here
 
@@ -94,7 +107,7 @@ These are historical captures selected from the 0.1.3 and 0.1.4 development audi
 
 Next priorities are trusted Windows signing/distribution, protected second-laptop installation, real restart persistence, cross-device recovery and manual receipt/PDF/WhatsApp acceptance. After those gates, review support terms and customer acceptance. Credit notes, invoice write-offs/cancellation and statutory accounting integrations are not implemented. No promised release date is attached to these tasks.
 
-GymOS is intended to become a one-time-sale, independently operated product for gyms in Mysuru and other cities. That is a product goal, not evidence of existing customers. [Product overview](PRODUCT-OVERVIEW.md) · [release history](CHANGELOG.md)
+GymOS Free Edition is intended to help independently operated gyms in Mysuru and across India digitize their daily operations. Free distribution of future desktop releases does not grant rights to proprietary application source. The earlier MIT-licensed snapshot remains under its existing license. [Product overview](PRODUCT-OVERVIEW.md) · [release history](CHANGELOG.md)
 
 ## Contact and rights
 
