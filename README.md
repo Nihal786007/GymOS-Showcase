@@ -6,20 +6,20 @@
 
 Created by **Nihal Arfain Ahmed**, an independent developer. GymOS Manager brings memberships, attendance, manually recorded payments, renewals and outstanding fees into a configurable local Windows application.
 
-**GymOS Free Edition — public download preparation.** Core gym management is intended to remain free, without subscriptions, advertising, mandatory cloud accounts, or activation. The existing 0.1.21 Windows installer is an unsigned QA candidate. A trusted stable download is pending protected Windows acceptance and publisher signing.
+**GymOS Free Edition — public download preparation.** Core gym management is intended to remain free, without subscriptions, advertising, mandatory cloud accounts, or activation. The latest local QA candidate is 0.1.23. Public installer availability remains pending Windows acceptance. Preview releases, if available, will be labelled unsigned; stable releases require trusted publisher verification.
 
-**[Download & release status](https://github.com/Nihal786007/GymOS-Showcase/releases)** · [Report a bug or suggest a feature](https://github.com/Nihal786007/GymOS-Showcase/issues) · [Developer profile](https://github.com/Nihal786007)
+**[Free download & release status](https://github.com/Nihal786007/GymOS-Showcase/releases)** · [Report a bug or suggest a feature](https://github.com/Nihal786007/GymOS-Showcase/issues) · [Developer profile](https://github.com/Nihal786007)
 
 ### Installing and updating
 
 - Target platform: Windows x64. The desktop installer bundles the runtime; Node.js and a terminal are not needed by gym owners. Exact supported Windows versions will be confirmed during protected-device acceptance.
-- Obtain the stable installer from the Releases page once available. Verify its published SHA-256 and trusted Windows publisher. If Windows blocks it, contact the developer and keep security protections enabled.
+- Open the Releases page to check availability. If an unsigned preview is published, use fictional records only. Verify the published SHA-256. If Windows blocks Setup, stop and contact the developer; leave security protections enabled.
 - Open GymOS from the desktop shortcut and create your gym and private owner credentials. Keep recovery codes privately.
 - GymOS stores core records locally, outside installation files. Create a backup before updating, retain a copy on another device, and close GymOS before installing an approved update. Never replace your active database with an empty file.
 - Stable updates will require trusted publisher verification. Automatic installation is disabled during unsigned QA. The releases page is the source of release notes and availability.
 - Do not include member details, phone numbers, payments, databases, passwords or recovery codes in GitHub issues. A private backup contains sensitive data.
 
-The 0.1.8 QA evidence below is historical. No customer adoption, paid sales, production certification or university endorsement is claimed.
+The 0.1.23 source checkpoint passed 156 automated regression tests. The 0.1.8 QA evidence below is historical. No customer adoption, paid sales, production certification or university endorsement is claimed.
 
 This repository includes the portfolio showcase and a cleaned, MIT-licensed GymOS 0.1.20 source snapshot. The original private working repository and its history were not published. No actual customer records or installer are included.
 
