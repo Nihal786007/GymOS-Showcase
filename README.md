@@ -1,116 +1,136 @@
 # GymOS Manager
 
-### One App. Every Gym.
+**One App. Every Gym.**
 
-**Universal offline-first gym management software for independent Indian gyms.**
+![Windows desktop](https://img.shields.io/badge/platform-Windows%20x64-0078D4) ![Offline first](https://img.shields.io/badge/core%20records-offline--first-557A36) ![MIT source snapshot](https://img.shields.io/badge/source%20snapshot-MIT-blue)
 
-Created by **Nihal Arfain Ahmed**, an independent developer. GymOS Manager brings memberships, attendance, manually recorded payments, renewals and outstanding fees into a configurable local Windows application.
+I’m **Nihal Arfain Ahmed**, a student developer building GymOS to make everyday gym management easier for independent gym owners in India.
 
-**GymOS Free Edition — public download preparation.** Core gym management is intended to remain free, without subscriptions, advertising, mandatory cloud accounts, or activation. The latest local QA candidate is 0.1.23. Public installer availability remains pending Windows acceptance. Preview releases, if available, will be labelled unsigned; stable releases require trusted publisher verification.
+**Current status:** GymOS 1.0.0 was submitted to the Microsoft Store for private beta distribution. The 1.0.1 security maintenance candidate has completed local regression validation. Protected Windows installation and Store-signed upgrade acceptance are still pending.
 
-**[Free download & release status](https://github.com/Nihal786007/GymOS-Showcase/releases)** · [Report a bug or suggest a feature](https://github.com/Nihal786007/GymOS-Showcase/issues) · [Developer profile](https://github.com/Nihal786007)
+[Explore the source snapshot](source/) · [Development journey](PORTFOLIO-STORY.md) · [Verification record](VERIFICATION.md) · [Release status](https://github.com/Nihal786007/GymOS-Showcase/releases)
 
-### Installing and updating
+## Why I built GymOS
 
-- Target platform: Windows x64. The desktop installer bundles the runtime; Node.js and a terminal are not needed by gym owners. Exact supported Windows versions will be confirmed during protected-device acceptance.
-- Open the Releases page to check availability. If an unsigned preview is published, use fictional records only. Verify the published SHA-256. If Windows blocks Setup, stop and contact the developer; leave security protections enabled.
-- Open GymOS from the desktop shortcut and create your gym and private owner credentials. Keep recovery codes privately.
-- GymOS stores core records locally, outside installation files. Create a backup before updating, retain a copy on another device, and close GymOS before installing an approved update. Never replace your active database with an empty file.
-- Stable updates will require trusted publisher verification. Automatic installation is disabled during unsigned QA. The releases page is the source of release notes and availability.
-- Do not include member details, phone numbers, payments, databases, passwords or recovery codes in GitHub issues. A private backup contains sensitive data.
+I noticed that gym owners often struggle to keep track of membership expiry dates, payments, outstanding balances and attendance. I wanted to build something that would make these daily responsibilities easier without requiring expensive software or a constant internet connection.
 
-The 0.1.23 source checkpoint passed 156 automated regression tests. The 0.1.8 QA evidence below is historical. No customer adoption, paid sales, production certification or university endorsement is claimed.
+My friend and I once waited about 15 days to coordinate a gym renewal because the owner and I kept missing each other. That experience gave me a concrete problem to work on. GymOS became my attempt to solve it while learning how to develop, test, secure and distribute a real desktop application.
 
-This repository includes the portfolio showcase and a cleaned, MIT-licensed GymOS 0.1.20 source snapshot. The original private working repository and its history were not published. No actual customer records or installer are included.
+I led the product requirements, owner workflow design, iterative AI-assisted development and testing. My goal is to make core gym management freely accessible without a recurring subscription or mandatory cloud account.
 
-**[Browse the open source](source/) · [MIT license](source/LICENSE).** Developers can access the historical source snapshot through GitHub. [Build and test instructions](source/README.md) cover `npm ci`, `npm test`, and `npm run build` on Windows x64 with Node.js 24.18.0.
+## What GymOS does
 
-## Start here
+| Area | How it helps |
+|---|---|
+| Memberships | Register, edit, archive and reactivate members while keeping their history. |
+| Plans and renewals | Configure calendar or exact-day plans, joining fees, offers, grace periods and freeze rules. |
+| Payments | Record receipts, partial payments, advances, outstanding balances, refunds and audited corrections. |
+| Attendance | Mark visits, apply membership access policies and review attendance history. |
+| Reports | Review collections, dues, renewals and expiry dates, with CSV exports and printable views. |
+| WhatsApp | Prepare payment reminder drafts for an owner to review and send manually. Internet is required for WhatsApp. |
+| Offline records | Keep core business records in a local SQLite database, with automatic and manual backups and verified restore workflows. |
+| Customization | Configure the gym name, logo, settings and any of six themes. |
 
-1. [Product story](PORTFOLIO-STORY.md): why a delayed renewal became a software project.
-2. [Screenshots](#screenshots--fictional-development-data): see fictional gym branding, offers and a membership quote.
-3. [Demonstration access](#demonstration-access): try the separate browser demo if you have access, using sample data only. For an evidence-only review, see [verification and limits](VERIFICATION.md).
+Payments are manually recorded by the owner. The application does not process bank transfers or integrate a payment gateway. Opening a WhatsApp draft does not confirm delivery.
 
-## The problem
+## How I built it
 
-My friend and I had trained at a local gym for a month. When I came to pay for my renewal, the owner was away; when he was there, I wasn't. It took 15 days to line up. The delay gave me a clear product question: could a gym owner tell what was still due and follow up without waiting for the member to walk in?
+The Windows application uses React, TypeScript, Electron, Node.js, Express and SQLite. Electron includes the runtime and starts a local service automatically, so a gym owner does not need developer tools or a terminal.
 
-GymOS puts collections first. An owner can see what a member owes, record a partial payment without losing track of the balance, and open a prefilled WhatsApp reminder to review and send manually. Membership plans and attendance live alongside that workflow; the core Windows app keeps its records locally.
+```mermaid
+flowchart LR
+    A["Owner · Windows desktop"] --> B["React + TypeScript UI"]
+    B --> C["Electron · isolated IPC"]
+    B --> D["Local Express service · bundled Node.js"]
+    C --> E["Owner-approved WhatsApp / PDF actions"]
+    D --> F[("SQLite · local user data")]
+    F --> G["Backup & recovery"]
+```
 
-Independent gym owners need to answer everyday questions: who has an active membership, what has actually been paid, which balances remain due, and who attended today? Internet availability and a recurring cloud subscription should not be prerequisites for recording these facts.
+I learned that financial consistency depends on keeping invoices separate from money actually received. GymOS stores amounts in integer paise, saves original membership terms and uses database transactions to preserve payment history. Changing a plan price does not change past agreements. SQLite uses a persistent directory outside application files, with versioned migrations and validated backups.
 
-GymOS was built around that operational problem. Each owner configures their own gym identity, plans, payment methods, offers and membership policies instead of relying on one hardcoded gym's rules.
+The desktop window uses context isolation, sandboxing and restricted IPC. Owner passwords use salted scrypt hashes. Local databases and full backups are sensitive because the password protection does not encrypt the files.
 
-## My contribution
+See [architecture and trade-offs](ARCHITECTURE.md) and [feature details](FEATURES.md).
 
-I led product definition and iterative, AI-assisted development. My work included defining owner workflows, refining requirements, testing the application and tracking release risks. This portfolio explains the engineering decisions, evidence and trade-offs behind the product. See [the portfolio story](PORTFOLIO-STORY.md).
+## Microsoft Store milestone
 
-## Implemented capabilities
+Preparing GymOS for the Microsoft Store was a new part of the project for me. I prepared the Windows MSIX package, screenshots and listing assets, wrote the application description and documented why the package declares restricted desktop capabilities. I completed the Partner Center submission process for **GymOS 1.0.0 private beta** and received Microsoft's successful submission-processing confirmation on **December 30, 2026**.
 
-- Gym branding, six theme presets and resumable first-owner setup.
-- Member registration, profiles, search, editing, archive and reactivation with retained history.
-- Configurable membership plans, exact-day and calendar-based durations, early renewal and offers.
-- Separate invoices and receipts, integer-paise amounts, partial payments, advance allocation, refunds and audited corrections.
-- Attendance history, duplicate check-in protection and configurable expiry/grace/freeze access rules.
-- Collections, outstanding balances, plan-wise invoicing and collections, renewal/expiry, discount and attendance reports, CSV exports and print views.
-- Consent-based WhatsApp click-to-chat drafts. The owner reviews and sends manually; opening a chat does not mean delivery.
-- Persistent local SQLite, schema migrations, validated full backups and restoration.
-- Windows x64 Electron/NSIS packaging with desktop and Start menu shortcuts and a bundled runtime.
+This milestone reflects submission processing. GymOS is still in private beta preparation and validation, and installation-based certification has not been completed.
 
-Read the [feature matrix](FEATURES.md) for implementation versus acceptance status. Printed/PDF output, actually disconnected operation and WhatsApp end-to-end acceptance are still pending on the final target environment.
+- Store product ID: `9PBL1QJT9P2P`
+- [Restricted Microsoft Store listing — private beta access requires authorization](https://apps.microsoft.com/detail/restricted/9PBL1QJT9P2P)
 
-## Architecture and technical decisions
+Working through this taught me how packaging, listing assets, publisher identity, certification and release management fit together.
 
-React and TypeScript provide the interface. Electron hosts the desktop window with context isolation, sandboxing and a narrowly scoped IPC bridge. A bundled Node.js/Express service binds to loopback and owns SQLite access through better-sqlite3. No hosted database is required for core work. The owner does not manually start a backend server.
+## Security maintenance — GymOS 1.0.1
 
-SQLite is kept outside application installation files in writable user data. WAL, FULL synchronous writes, foreign-key checks, transactions and versioned migrations protect committed records. Owner passwords use salted scrypt hashes. These controls are not database encryption: anyone with sufficient access to the Windows files can read an unencrypted database, and full backups are sensitive.
+I learned that updating Node.js on my laptop does not automatically update the runtimes already bundled in an Electron application. I reviewed the embedded runtimes and prepared a controlled security maintenance candidate.
 
-Historical membership terms are stored rather than recalculated from today's plan price. Invoicing and actual collections are different measures. Allocating an advance does not count cash twice, and returning money is different from cancelling an invoice. See [architecture and trade-offs](ARCHITECTURE.md).
-
-## Verification evidence
-
-Evidence for the 0.1.8 candidate and its separately cleaned private publication copy:
-
-| Scope | Recorded result | Boundary |
+| Component | Previous | 1.0.1 candidate |
 |---|---|---|
-| Automated server/shared and Electron/security tests | **133 passed, 0 failed** | Rerun on the cleaned private copy on 29 October 2026; not a security certification |
-| Final packaged-runtime integration | **26 passed** | Rerun using per-run fixture credentials and existing payload resources |
-| Package layout and security configuration | **6 passed** | Existing candidate evidence; complete x64 NSIS payload |
-| Installed lifecycle on developer laptop | **7 staged checks passed** | Earlier candidate evidence; not repeated after harness cleanup |
-| Typecheck and production build | Passed | Rerun on the cleaned private copy; no new installer built for publication |
-| QA credential preflight | **5 checks passed** | Modified PowerShell harnesses reject missing private credentials before side effects |
-| Trusted distribution | **Not passed: unsigned** | Protected clean-Windows acceptance pending |
+| Bundled backend Node.js | 24.18.0 | 24.24.0 |
+| Electron | 45.0.0 | 45.8.3 |
+| Electron embedded Node.js | 24.22.0 | 24.24.0 |
 
-The developer's laptop already had Smart App Control disabled by the user before those installed tests. This does not demonstrate protected-device trust. No Windows protections were weakened to create this portfolio. [Evidence scope](VERIFICATION.md) · [known limitations](KNOWN-LIMITATIONS.md)
+The update includes improved compressed-request handling, matching redistribution licenses and notices, and runtime checksum verification. Validation preserved the existing database integrity, all six themes and business functionality. The earlier packages remain preserved.
+
+A moderate dependency security finding remains under review before public distribution. [Verification details](VERIFICATION.md) explain the remaining boundaries.
+
+## Testing and validation
+
+Here are the latest recorded results for the 1.0.1 candidate.
+
+| Validation | Result |
+|---|---:|
+| Comparable regression suite | **235/235 passed** |
+| Additional security boundary checks | **4/4 passed** |
+| Additional MSIX inspection checks | **4/4 passed** |
+| Available Windows lifecycle checks | **38/38 passed** |
+| Windows x64 NSIS and MSIX candidate packaging | Successful |
+| Existing database and release artifact integrity | Preserved |
+
+The 38 lifecycle checks include repeated bundled-service and unpacked desktop tests. These counts describe separate validation runs and are not combined as unique tests. The lifecycle work covered fictional data, normal app close/reopen, payment persistence and synthetic recovery.
+
+**Still outstanding:** protected clean-Windows installation, physical Windows restart, uninstall/reinstall, independent-device restoration, physically disconnected GUI validation and a real Microsoft Store-signed upgrade. The candidate packages are unsigned, and no public installer release is claimed. I have not verified paying-customer adoption or revenue.
+
+## Development timeline
+
+| Milestone | What I learned |
+|---|---|
+| Early prototypes | Turned membership and fee tracking into configurable owner workflows. |
+| 0.1.5–0.1.8 | Refined profiles, financial snapshots, reports, attendance policies and backup recovery. |
+| 0.1.20 | Published a cleaned MIT-licensed source snapshot for learning and review. |
+| 1.0.0 | Prepared the MSIX package and submitted the private beta to Microsoft Store. |
+| 1.0.1 | Updated embedded runtimes, strengthened local request handling and repeated regression validation. |
+| Next | Protected Windows lifecycle and Store-signed update acceptance. |
+
+Read more in [my development journey](PORTFOLIO-STORY.md) and the [release history](CHANGELOG.md).
 
 ## Screenshots — fictional development data
 
-These are historical captures selected from the 0.1.3 and 0.1.4 development audits, **not fresh 0.1.8 acceptance evidence**. “Nial Builds” is a sample gym's configurable identity, separate from the permanent software identity GymOS Manager. Displayed plan prices, names and offer usage are demonstration data, not customer sales or receipts.
+These are historical 0.1.3 and 0.1.4 captures with fictional data. “Nial Builds” is a sample gym identity. The screenshots illustrate earlier workflows and do not represent current-version installation evidence or actual customer transactions.
 
 ![Owner sign-in with empty password field and sample gym branding](screenshots/owner-sign-in.jpg)
-
-*0.1.3 development capture: owner sign-in with an empty password field.*
+*Owner sign-in.*
 
 ![Configurable fictional offers and their eligibility settings](screenshots/fictional-offers.jpg)
-
-*0.1.4 fictional-data capture: owner-managed offers with eligibility, dates, usage and combination rules.*
+*Owner-managed membership offers.*
 
 ![Fictional membership quote showing fee, joining fee, discount and payable](screenshots/fictional-membership-quote.jpg)
+*Membership quote: ₹3,000 fee, ₹200 joining fee, ₹320 discount and ₹2,880 payable.*
 
-*0.1.4 fictional-data capture: a quote separates ₹3,000 membership fee, ₹200 joining fee, ₹320 discount and ₹2,880 payable. No payment is recorded in this image.*
+## Demonstration and source
 
-## Demonstration access
+- [Browser demonstration](https://mm-builds-gymos.nihalarfainahm248790.chatgpt.site/) — separate browser-local demo, with access controls. Anonymous availability has not been verified. Use fictional data only.
+- [MIT-licensed source snapshot (0.1.20)](source/) · [Build and test instructions](source/README.md) · [MIT license](source/LICENSE).
+- [Report a bug or suggest a feature](https://github.com/Nihal786007/GymOS-Showcase/issues). Please keep member details, payment records, passwords and backups out of public issues.
 
-[Existing browser demonstration](https://mm-builds-gymos.nihalarfainahm248790.chatgpt.site/) — access-controlled, not guaranteed publicly available. The last saved deployment record reports **custom access**; current anonymous access could not be verified. The browser demo stores data locally in that browser and is separate from the Windows SQLite ledger. Do not enter real gym/customer information. Do not interpret its availability as proof that a Windows installer passed acceptance. [Demo instructions](DEMONSTRATION.md)
+The published source is the earlier reviewed snapshot. The latest working source and its private history remain separate.
 
-## Roadmap and commercial status
+## Contact
 
-Next priorities are trusted Windows signing/distribution, protected second-laptop installation, real restart persistence, cross-device recovery and manual receipt/PDF/WhatsApp acceptance. After those gates, review support terms and customer acceptance. Credit notes, invoice write-offs/cancellation and statutory accounting integrations are not implemented. No promised release date is attached to these tasks.
+**Nihal Arfain Ahmed** · [nihalarfainahmed07@gmail.com](mailto:nihalarfainahmed07@gmail.com) · [GitHub profile](https://github.com/Nihal786007)
 
-GymOS Free Edition is intended to help independently operated gyms in Mysuru and across India digitize their daily operations. Free distribution of future desktop releases does not grant rights to proprietary application source. The earlier MIT-licensed snapshot remains under its existing license. [Product overview](PRODUCT-OVERVIEW.md) · [release history](CHANGELOG.md)
-
-## Contact and rights
-
-**Nihal Arfain Ahmed** · [nihalarfainahmed07@gmail.com](mailto:nihalarfainahmed07@gmail.com)
-
-Copyright © 2026 Nihal Arfain Ahmed. The published snapshot in [source/](source/) is MIT-licensed; the existing portfolio text and imagery are not relicensed. [Rights notice](NOTICE.md) · [Source license](source/LICENSE)
+Copyright © 2026 Nihal Arfain Ahmed. The published source snapshot retains its existing MIT license. The portfolio text and images retain their existing rights. [Rights notice](NOTICE.md).
